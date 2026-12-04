@@ -291,6 +291,7 @@
         (function () {
             const root = document.documentElement;
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const compactMotion = window.matchMedia('(max-width: 900px), (hover: none)').matches;
             const progressBar = document.querySelector('.scroll-progress span');
             let progressQueued = false;
 
@@ -350,7 +351,7 @@
                     document.querySelectorAll(selector).forEach(function (el, index) {
                         el.dataset.reveal = kind;
                         if (step) {
-                            el.style.setProperty('--reveal-delay', Math.min(index * step, 360) + 'ms');
+                            el.style.setProperty('--reveal-delay', Math.min(index * step, compactMotion ? 160 : 360) + 'ms');
                         }
                         targets.push(el);
                     });
@@ -375,51 +376,61 @@
 
                 targets.forEach(function (el) { reveal.observe(el); });
 
-                const glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=/<>';
-                const isGlyph = function (char) { return /[A-Za-z0-9]/.test(char); };
-
-                function scramble(el) {
-                    if (el.dataset.scrambled) return;
-                    el.dataset.scrambled = 'true';
-                    const original = el.textContent;
-                    el.setAttribute('aria-label', original);
-                    const chars = Array.from(original);
-                    let frame = 0;
-                    const total = 22;
-
-                    const timer = window.setInterval(function () {
-                        frame += 1;
-                        const settled = Math.floor((frame / total) * chars.length);
-                        el.textContent = chars.map(function (char, index) {
-                            if (!isGlyph(char) || index < settled) return char;
-                            return glyphs[Math.floor(Math.random() * glyphs.length)];
-                        }).join('');
-
-                        if (frame >= total) {
-                            window.clearInterval(timer);
-                            el.textContent = original;
-                        }
-                    }, 34);
-                }
-
-                const labels = document.querySelectorAll('.micro, .status-text');
-                const scrambleObserver = new IntersectionObserver(function (entries) {
-                    entries.forEach(function (entry) {
-                        if (!entry.isIntersecting) return;
-                        scrambleObserver.unobserve(entry.target);
-                        window.setTimeout(function () { scramble(entry.target); }, 120);
-                    });
-                }, { threshold: 0.6 });
-
-                labels.forEach(function (el) { scrambleObserver.observe(el); });
-
-                document.querySelectorAll('.project').forEach(function (card) {
-                    card.addEventListener('pointermove', function (event) {
-                        const rect = card.getBoundingClientRect();
-                        card.style.setProperty('--spot-x', (event.clientX - rect.left) + 'px');
-                        card.style.setProperty('--spot-y', (event.clientY - rect.top) + 'px');
-                    });
+                // Arm the hidden/reveal styles only after the first layout, so the
+                // initial data-reveal pass does not animate every section backwards.
+                window.requestAnimationFrame(function () {
+                    root.classList.add('reveals-armed');
                 });
+
+                // Label decoding rewrites text, so it only runs on roomy, pointer-driven
+                // screens; on phones the labels stay readable from the first frame.
+                if (!compactMotion) {
+                    const glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=/<>';
+                    const isGlyph = function (char) { return /[A-Za-z0-9]/.test(char); };
+
+                    function scramble(el) {
+                        if (el.dataset.scrambled) return;
+                        el.dataset.scrambled = 'true';
+                        const original = el.textContent;
+                        el.setAttribute('aria-label', original);
+                        const chars = Array.from(original);
+                        let frame = 0;
+                        const total = 16;
+
+                        const timer = window.setInterval(function () {
+                            frame += 1;
+                            const settled = Math.floor((frame / total) * chars.length);
+                            el.textContent = chars.map(function (char, index) {
+                                if (!isGlyph(char) || index < settled) return char;
+                                return glyphs[Math.floor(Math.random() * glyphs.length)];
+                            }).join('');
+
+                            if (frame >= total) {
+                                window.clearInterval(timer);
+                                el.textContent = original;
+                            }
+                        }, 26);
+                    }
+
+                    const labels = document.querySelectorAll('.micro, .status-text');
+                    const scrambleObserver = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            if (!entry.isIntersecting) return;
+                            scrambleObserver.unobserve(entry.target);
+                            window.setTimeout(function () { scramble(entry.target); }, 100);
+                        });
+                    }, { threshold: 0.6 });
+
+                    labels.forEach(function (el) { scrambleObserver.observe(el); });
+
+                    document.querySelectorAll('.project').forEach(function (card) {
+                        card.addEventListener('pointermove', function (event) {
+                            const rect = card.getBoundingClientRect();
+                            card.style.setProperty('--spot-x', (event.clientX - rect.left) + 'px');
+                            card.style.setProperty('--spot-y', (event.clientY - rect.top) + 'px');
+                        });
+                    });
+                }
             }
 
             window.__revealReady = true;
