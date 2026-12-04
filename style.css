@@ -13,8 +13,8 @@
     --sage-deep: #b4c58c;
     --cream: #f4f5ef;
     --muted: #8f948a;
-    --shell: 1240px;
-    --gutter: clamp(20px, 4vw, 56px);
+    --shell: 1600px;
+    --gutter: clamp(20px, 4vw, 64px);
     --radius: 14px;
     --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -542,6 +542,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .case-copy p,
 .case-copy li {
+    max-width: 70ch;
     color: #aeb2a9;
     font-size: 15px;
     line-height: 1.7;
@@ -732,6 +733,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .footer-bottom a:hover { color: var(--sage); }
 
 /* ---------- responsive ---------- */
+
+@media (min-width: 1300px) {
+    .case-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 980px) {
     .hero {
