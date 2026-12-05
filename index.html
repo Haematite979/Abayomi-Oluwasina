@@ -31,7 +31,11 @@
     <script>
         document.documentElement.classList.add('js');
         window.setTimeout(function () {
-            if (!window.__revealReady) document.documentElement.classList.add('reveal-all');
+            if (window.__revealReady) return;
+            document.documentElement.classList.add('reveal-all');
+            document.querySelectorAll('[data-words]').forEach(function (el) {
+                el.classList.add('words-in');
+            });
         }, 2500);
     </script>
 </head>
@@ -357,14 +361,70 @@
                     });
                 };
 
-                add('.section-head', 'title');
+                add('.section-head .micro', 'copy');
+                add('.section-head .section-lede', 'copy');
                 add('.case-copy', 'copy');
                 add('.case-shots figure', 'image', 140);
                 add('.work-grid .project', 'card', 90);
                 add('.jobs .job', 'row', 80);
                 add('.about-portrait', 'image');
-                add('.about-copy', 'copy');
-                add('.contact .shell > *', 'copy', 70);
+                add('.about-copy p', 'copy', 60);
+                add('.contact .shell > *:not(h2)', 'copy', 70);
+
+                // Headings rise a word at a time. The hero's highlighted phrase keeps
+                // its single sage block, so it moves as one unit.
+                document.querySelectorAll('h1, h2').forEach(function (el) {
+                    const nodes = [];
+                    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+
+                    while (walker.nextNode()) {
+                        const node = walker.currentNode;
+                        if (node.nodeValue.trim() && !node.parentElement.closest('.hl')) {
+                            nodes.push(node);
+                        }
+                    }
+
+                    nodes.forEach(function (node) {
+                        const fragment = document.createDocumentFragment();
+                        node.nodeValue.split(/(\s+)/).forEach(function (part) {
+                            if (!part) return;
+                            if (/^\s+$/.test(part)) {
+                                fragment.appendChild(document.createTextNode(part));
+                                return;
+                            }
+                            const word = document.createElement('span');
+                            word.className = 'word';
+                            word.textContent = part;
+                            fragment.appendChild(word);
+                        });
+                        node.parentNode.replaceChild(fragment, node);
+                    });
+
+                    const accent = el.querySelector('.hl');
+                    if (accent) {
+                        const word = document.createElement('span');
+                        word.className = 'word';
+                        accent.parentNode.insertBefore(word, accent);
+                        word.appendChild(accent);
+                    }
+
+                    el.querySelectorAll('.word').forEach(function (word, index) {
+                        word.style.setProperty('--w', index);
+                    });
+                    el.dataset.words = '';
+                });
+
+                const wordObserver = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (!entry.isIntersecting) return;
+                        entry.target.classList.add('words-in');
+                        wordObserver.unobserve(entry.target);
+                    });
+                }, { threshold: 0.12, rootMargin: '0px 0px -4% 0px' });
+
+                document.querySelectorAll('[data-words]').forEach(function (el) {
+                    wordObserver.observe(el);
+                });
 
                 const reveal = new IntersectionObserver(function (entries) {
                     entries.forEach(function (entry) {
